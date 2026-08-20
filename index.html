@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>과자RPG</title>
+    <style>
+        body {
+            font-family: 'Georgia', serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #0d0a08;
+            color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        .game-container {
+            width: 840px;
+            background-color: #1a1410;
+            border: 2px solid #5a4a3a;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 40px rgba(90, 74, 58, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        h1 {
+            text-align: center;
+            color: #d4a373;
+            margin: 0;
+            font-size: 1.6em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: normal;
+            text-shadow: 2px 2px #0d0a08;
+        }
+        .top-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #2d251f;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+        .top-panel-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .viewport-container {
+            position: relative;
+            width: 800px;
+            height: 450px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #2d3748, #1a202c);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #4a5568;
+            cursor: pointer;
+        }
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 800px;
+            height: 450px;
+        }
+        .info-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(10, 8, 6, 0.85);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8em;
+            pointer-events: none;
+            border: 1px solid #5a4a3a;
+        }
+        .ui-bottom {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+        }
+        .log-box {
+            height: 110px;
+            background-color: #15100d;
+            border-radius: 6px;
+            padding: 10px;
+            overflow-y: auto;
+            font-size: 0.85em;
+            border: 1px solid #3a3028;
+        }
+        .log-entry { margin-bottom: 3px; }
+        
+        /* Character Info Panel */
+        .char-info-panel {
+            background: linear-gradient(135deg, #2d251f, #1a1410);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.82em;
+            border: 1px solid #5a4a3a;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .char-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+        }
+        .panel-btns {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        button {
+            padding: 6px 10px;
+            font-size: 0.82em;
+            font-weight: 600;
+            color: #0d0a08;
+            background-color: #d4a373;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        button:hover { background-color: #c49566; transform: translateY(-1px); }
+        button:active { transform: translateY(1px); }
+        button:disabled { background-color: #5a4a3a; color: #7a6a5c; cursor: not-allowed; }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 0.75em;
+            background-color: #5a4a3a;
+            color: #f0f0f0;
+        }
+        .btn-small:hover {
+            background-color: #7a6a5a;
+        }
+
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 8, 6, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 25;
+            padding: 20px;
+            display: none;
+        }
+        .modal-content {
+            background: #251e1a;
+            padding: 25px 30px;
+            border-radius: 12px;
+            border: 1px solid #5a4a3a;
+            width: 90%;
+            max-width: 480px;
+            text-align: center;
+            position: relative;
+        }
+        .modal-content h2 {
+            color: #d4a373;
+            margin-top: 0;
+            font-size: 1.2em;
+        }
+        .modal-content p {
+            color: #a0a0a0;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+        .bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #3a3028;
+            border-radius: 4px;
+            margin: 6px 0 10px 0;
+            overflow: hidden;
+        }
+        .bar-fill { height: 100%; transition: width 0.3s ease; }
+        .hp-fill { background-color: #dc2626; }
+        .mp-fill { background-color: #2563eb; }
+        #monsterCanvas {
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        #monsterCanvas:hover { transform: scale(1.05); }
+
+        /* Inventory & Equipment UI */
+        .equip-inv-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            text-align: left;
+            margin-top: 8px;
+        }
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            background: #2a221c;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #3a3028;
+        }
+        .equip-slots {
+            display: grid;
+            grid-template-areas:
+                "head head head"
+                "leftHand chest rightHand"
+                "leftRing legs rightRing"
+                "boots boots boots";
+            gap: 5px;
+            background: #2a221c;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #3a3028;
+            justify-items: center;
+        }
+        .item-slot {
+            width: 40px;
+            height: 40px;
+            background: #1e1612;
+            border: 2px solid #5a4a3a;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            cursor: pointer;
+            position: relative;
+            color: #d4a373;
+            user-select: none;
+        }
+        .item-slot:hover { border-color: #d4a373; }
+        .item-slot span { font-size: 0.55em; color: #d4a373; position: absolute; bottom: 2px; right: 2px; }
+
+        .input-text {
+            background-color: #1a1410;
+            border: 2px solid #5a4a3a;
+            border-radius: 6px;
+            color: #f0f0f0;
+            padding: 9px 12px;
+            font-size: 0.95em;
+            outline: none;
+            width: 80%;
+            margin: 6px 0;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .input-text:focus {
+            border-color: #d4a373;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>🏰 과자 RPG 🏰</h1>
+    
+    <div class="top-panel">
+        <div>
+            <strong id="player-name-display" style="color:#d4a373;">용사</strong>
+            <button class="btn-small" onclick="openNameModal()" title="이름 변경">✏️</button> | 
+            Lv. <span id="player-level">1</span> 
+            | HP: <span id="player-hp">100/100</span> 
+            | MP: <span id="player-mp">30/30</span>
+            | 공격: <span id="player-atk">15</span> | 방어: <span id="player-def">2</span> | 골드: <span id="player-gold">50</span>G | <span id="current-location">마을</span>
+        </div>
+        <div class="top-panel-actions">
+            <button class="btn-small" onclick="saveGame()">💾 저장</button>
+            <button class="btn-small" onclick="logoutUser()">🚪 로그아웃</button>
+        </div>
+    </div>
+
+    <div class="viewport-container" id="viewport" onclick="onViewportClick(event)">
+        <canvas id="gameCanvas" width="800" height="450"></canvas>
+        <div class="info-overlay" id="infoOverlay" style="display:none;"></div>
+
+        <!-- 1. 로그인 / 유저 계정 생성 모달 -->
+        <div id="loginModal" class="modal-overlay" style="display:flex;">
+            <div class="modal-content" style="max-width: 380px;">
+                <h2 style="color: #d4a373; margin-top:0;">🍪 과자 RPG 로그인</h2>
+                <p style="font-size:0.85em; color:#a0a0a0;">이름과 암호를 입력하여 시작하세요.<br>(신규 이름 입력 시 새 계정이 생성됩니다.)</p>
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 15px 0;">
+                    <input type="text" id="loginUsername" class="input-text" maxlength="10" placeholder="캐릭터 이름 (ID)">
+                    <input type="password" id="loginPassword" class="input-text" maxlength="15" placeholder="암호">
+                    <div id="loginErrorMsg" style="color: #ef4444; font-size: 0.85em; min-height: 18px;"></div>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button onclick="handleLoginSubmit()" style="background-color: #059669; padding: 8px 18px; font-size:0.95em;">모험 시작하기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Battle Modal -->
+        <div id="battleModal" class="modal-overlay">
+            <div class="modal-content">
+                <h2 id="monsterName" style="color: #dc2626; margin-top:0;">몬스터</h2>
+                <div style="font-size: 0.8em; color: #a0a0a0; margin-bottom: 4px;">💡 몬스터 그림을 클릭하면 기본 공격(평타)을 합니다!</div>
+                <canvas id="monsterCanvas" width="130" height="130" style="background: #2a221c; border-radius: 8px;" onclick="battleAction('attack')"></canvas>
+                <div>HP: <span id="monsterHpText">50/50</span></div>
+                <div class="bar-container"><div id="monsterHpBar" class="bar-fill hp-fill" style="width: 100%;"></div></div>
+                
+                <div id="battleActions" style="margin: 15px 0; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <button onclick="battleAction('attack')">⚔️ 기본 공격</button>
+                    <button onclick="battleAction('skill')">🔥 기술 (MP 10)</button>
+                    <button onclick="battleAction('run')">🏃 도망치기</button>
+                </div>
+                
+                <div id="battleResultBox" style="font-size: 1.2em; font-weight: bold; margin-top: 8px; min-height: 60px;"></div>
+            </div>
+        </div>
+
+        <!-- Shop / Enhance / Scroll Modal -->
+        <div id="shopModal" class="modal-overlay">
+            <div class="modal-content" style="max-width: 460px;">
+                <h2 style="color: #d4a373; margin-top:0;">🛠️ 상점 & 강화소</h2>
+                <p>장비를 강화하거나 타운포탈 주문서를 구매하세요!</p>
+                <div style="margin: 15px 0; display: flex; flex-direction: column; gap: 8px;">
+                    <button onclick="enhanceItem('atk')">검 강화 (공격력 +5) - 비용: <span id="costAtk">50</span>G</button>
+                    <button onclick="enhanceItem('def')">방패 강화 (방어력 +3) - 비용: <span id="costDef">40</span>G</button>
+                    <button onclick="enhanceItem('hp')">마법 비스킷 (최대 HP +30) - 비용: <span id="costHp">40</span>G</button>
+                    <button onclick="buyTownPortalScroll()">📜 주문서 구매 (30G)</button>
+                    <button onclick="closeShop()">나가기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory & Equipment Modal -->
+        <div id="equipModal" class="modal-overlay">
+            <div class="modal-content" style="max-width: 520px;">
+                <h2 style="color: #d4a373; margin-top:0;">🎒 인벤토리 & 장비</h2>
+                <div class="equip-inv-container">
+                    <div>
+                        <h4 style="margin:0 0 6px 0; color:#ddd;">장비 슬롯</h4>
+                        <div class="equip-slots">
+                            <div class="item-slot" id="slot-head" onclick="unequipItem('head')" title="머리">🧢<span>머리</span></div>
+                            <div class="item-slot" id="slot-leftHand" onclick="unequipItem('leftHand')" title="왼손">🛡️<span>왼손</span></div>
+                            <div class="item-slot" id="slot-chest" onclick="unequipItem('chest')" title="가슴">🎽<span>가슴</span></div>
+                            <div class="item-slot" id="slot-rightHand" onclick="unequipItem('rightHand')" title="오른손">⚔️<span>오른손</span></div>
+                            <div class="item-slot" id="slot-leftRing" onclick="unequipItem('leftRing')" title="왼손반지">💍<span>왼반지</span></div>
+                            <div class="item-slot" id="slot-legs" onclick="unequipItem('legs')" title="다리">👖<span>다리</span></div>
+                            <div class="item-slot" id="slot-rightRing" onclick="unequipItem('rightRing')" title="오른손반지">💍<span>오른반지</span></div>
+                            <div class="item-slot" id="slot-boots" onclick="unequipItem('boots')" title="신발">👢<span>신발</span></div>
+                            <div class="item-slot" id="slot-necklace" onclick="unequipItem('necklace')" title="목걸이">📿<span>목걸이</span></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 style="margin:0 0 6px 0; color:#ddd;">인벤토리 (12칸)</h4>
+                        <div class="slot-grid" id="inventoryGrid">
+                            <!-- Generated dynamically -->
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <button onclick="closeEquipModal()">닫기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Town Portal Confirmation Modal -->
+        <div id="tpModal" class="modal-overlay">
+            <div class="modal-content" style="max-width: 320px; padding: 20px;">
+                <h3 style="color: #d4a373; margin-top:0;">📜 타운포탈 주문서</h3>
+                <p>마을로 순간이동 하시겠습니까?</p>
+                <div style="margin: 20px 0; display: flex; gap: 12px; justify-content: center;">
+                    <button onclick="confirmTownPortal(true)" style="background-color: #059669;">예 (마을로)</button>
+                    <button onclick="confirmTownPortal(false)" style="background-color: #dc2626; color:#fff;">아니오</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Name Input Modal -->
+        <div id="nameModal" class="modal-overlay">
+            <div class="modal-content" style="max-width: 340px; padding: 20px;">
+                <h3 style="color: #d4a373; margin-top:0;">✏️ 캐릭터 이름 설정</h3>
+                <p>사용하실 캐릭터 이름을 입력해주세요.</p>
+                <input type="text" id="charNameInput" class="input-text" maxlength="8" placeholder="이름 입력 (최대 8글자)">
+                <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: center;">
+                    <button onclick="confirmNameChange()" style="background-color: #059669;">확인</button>
+                    <button onclick="closeNameModal()" style="background-color: #5a4a3a;">취소</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ui-bottom">
+        <div id="log" class="log-box">
+            <div class="log-entry">🍪 동화풍 과자 왕국에 오신 것을 환영합니다!</div>
+        </div>
+        <!-- Character Info Panel -->
+        <div class="char-info-panel">
+            <div>
+                <div class="char-info-row"><span style="color:#d4a373; font-weight:bold;" id="info-name">용사</span><span>Lv: <span id="info-lvl">1</span></span></div>
+                <div class="char-info-row"><span>EXP: <span id="info-exp">0</span>/<span id="info-maxexp">30</span></span><span>HP: <span id="info-hp">100</span></span></div>
+                <div class="char-info-row"><span>공격: <span id="info-atk">15</span> | 방어: <span id="info-def">2</span></span><span>골드: <span id="info-gold">50</span>G</span></div>
+            </div>
+            <div class="panel-btns">
+                <button onclick="openEquipModal()" style="flex:1;">🎒 장비/인벤토리</button>
+                <button onclick="saveGame()" style="background-color:#475569; color:#f0f0f0;">💾 저장</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts split into Character Set, Map, and Engine -->
+<script src="characters.js"></script>
+<script src="map.js"></script>
+<script src="engine.js"></script>
+
+</body>
+</html>
